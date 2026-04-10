@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { getAllRequests, approveCertificate, rejectCertificate, revokeCertificate } from "../../services/api";
+import { getAllRequests, approveCertificate, rejectCertificate, revokeCertificate, adminDeleteCertificate as deleteCertificate } from "../../services/api";
 
 const STATUS_STYLE = {
   issued:     { bg:"rgba(0,255,136,0.1)",   color:"#00ff88", border:"rgba(0,255,136,0.25)"   },
@@ -24,6 +24,7 @@ const VerifyRequests = () => {
   const [rejectReason, setRejectReason] = useState("");
   const [revokeModal, setRevokeModal]   = useState(null);
   const [revokeReason, setRevokeReason] = useState("");
+  const [deleteModal, setDeleteModal]   = useState(null); // ← NEW
   const [actionLoading, setAction]      = useState(null);
   const [toast, setToast]               = useState(null);
   const [visible, setVisible]           = useState(false);
@@ -118,7 +119,23 @@ const VerifyRequests = () => {
     } catch (err) {
       const msg = err?.response?.data?.message || "Failed to revoke. Try again.";
       showToast(msg, "error");
-      console.error("Revoke error:", err?.response?.data);
+    } finally {
+      setAction(null);
+    }
+  };
+
+  // ── Delete ── ← NEW
+  const handleDelete = async () => {
+    setAction(deleteModal._id);
+    try {
+      await deleteCertificate(deleteModal._id);
+      setRequests((prev) => prev.filter((r) => r._id !== deleteModal._id));
+      setSelected(null);
+      setDeleteModal(null);
+      showToast("🗑️ Certificate deleted");
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Failed to delete. Try again.";
+      showToast(msg, "error");
     } finally {
       setAction(null);
     }
@@ -184,6 +201,8 @@ const VerifyRequests = () => {
         .vr-btn-issue:hover{background:rgba(167,139,250,.2)}
         .vr-btn-revoke{background:rgba(255,100,0,.08);border:1px solid rgba(255,100,0,.25);color:#ff6400}
         .vr-btn-revoke:hover{background:rgba(255,100,0,.15)}
+        .vr-btn-delete{background:rgba(180,0,0,.12);border:1px solid rgba(255,50,50,.25);color:#ff3b3b}
+        .vr-btn-delete:hover{background:rgba(255,50,50,.2);box-shadow:0 0 12px rgba(255,50,50,.2)}
         .vr-btn:disabled{opacity:.35;cursor:not-allowed}
         .vr-btn-spin{width:10px;height:10px;border:1.5px solid rgba(255,255,255,.3);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
         .vr-skel{background:linear-gradient(90deg,rgba(0,210,255,.04) 25%,rgba(0,210,255,.08) 50%,rgba(0,210,255,.04) 75%);background-size:200% 100%;animation:skel 1.5s infinite;border-radius:8px}
@@ -220,16 +239,22 @@ const VerifyRequests = () => {
         .vr-modal-btn-issue{background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(0,210,255,.1));border:1px solid rgba(167,139,250,.3);color:#a78bfa}
         .vr-modal-btn-revoke{background:rgba(255,100,0,.08);border:1px solid rgba(255,100,0,.3);color:#ff6400}
         .vr-modal-btn-revoke:hover{background:rgba(255,100,0,.15)}
+        .vr-modal-btn-delete{background:rgba(180,0,0,.12);border:1px solid rgba(255,50,50,.3);color:#ff3b3b}
+        .vr-modal-btn-delete:hover{background:rgba(255,50,50,.2);box-shadow:0 0 15px rgba(255,50,50,.2)}
         .vr-modal-btn:disabled{opacity:.4;cursor:not-allowed}
         .vr-modal-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
         .vr-reject-modal{width:100%;max-width:420px;background:rgba(2,8,20,.98);border:1px solid rgba(255,77,77,.2);border-radius:18px;overflow:hidden;animation:slideUp .3s ease both}
         .vr-reject-modal::before{content:'';display:block;height:2px;background:linear-gradient(90deg,transparent,#ff4d4d,#ff6b9d,transparent)}
         .vr-revoke-modal{width:100%;max-width:420px;background:rgba(2,8,20,.98);border:1px solid rgba(255,100,0,.25);border-radius:18px;overflow:hidden;animation:slideUp .3s ease both}
         .vr-revoke-modal::before{content:'';display:block;height:2px;background:linear-gradient(90deg,transparent,#ff6400,#ff4d4d,transparent)}
+        .vr-delete-modal{width:100%;max-width:400px;background:rgba(2,8,20,.98);border:1px solid rgba(255,50,50,.25);border-radius:18px;overflow:hidden;animation:slideUp .3s ease both}
+        .vr-delete-modal::before{content:'';display:block;height:2px;background:linear-gradient(90deg,transparent,#ff3b3b,#ff6b6b,transparent)}
         .vr-reject-hd{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.3rem;border-bottom:1px solid rgba(255,77,77,.08)}
         .vr-revoke-hd{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.3rem;border-bottom:1px solid rgba(255,100,0,.1)}
+        .vr-delete-hd{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.3rem;border-bottom:1px solid rgba(255,50,50,.1)}
         .vr-reject-title{font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:2px;color:rgba(255,150,150,.85);text-transform:uppercase}
         .vr-revoke-title{font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:2px;color:rgba(255,150,100,.9);text-transform:uppercase}
+        .vr-delete-title{font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:2px;color:rgba(255,100,100,.9);text-transform:uppercase}
         .vr-reject-body{padding:1.3rem;background:transparent}
         .vr-reject-info{font-size:.85rem;color:rgba(200,230,255,.55);margin-bottom:1rem;line-height:1.5}
         .vr-reject-info strong{color:white;font-family:'Orbitron',sans-serif;font-size:.78rem}
@@ -245,10 +270,12 @@ const VerifyRequests = () => {
         .vr-reject-cancel:hover{border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.7)}
         .vr-reject-confirm{padding:.68rem 1.5rem;border-radius:9px;border:none;background:linear-gradient(135deg,#ff4d4d,#ff6b9d);color:white;font-family:'Orbitron',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:6px}
         .vr-revoke-confirm{padding:.68rem 1.5rem;border-radius:9px;border:none;background:linear-gradient(135deg,#ff6400,#ff4d4d);color:white;font-family:'Orbitron',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:6px}
-        .vr-reject-confirm:hover,.vr-revoke-confirm:hover{transform:translateY(-2px);box-shadow:0 0 20px rgba(255,77,77,.3)}
-        .vr-reject-confirm:disabled,.vr-revoke-confirm:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+        .vr-delete-confirm{padding:.68rem 1.5rem;border-radius:9px;border:none;background:linear-gradient(135deg,#ff3b3b,#cc0000);color:white;font-family:'Orbitron',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:6px}
+        .vr-reject-confirm:hover,.vr-revoke-confirm:hover,.vr-delete-confirm:hover{transform:translateY(-2px);box-shadow:0 0 20px rgba(255,77,77,.3)}
+        .vr-reject-confirm:disabled,.vr-revoke-confirm:disabled,.vr-delete-confirm:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
         .vr-correction-banner{background:rgba(255,107,157,.06);border:1px solid rgba(255,107,157,.2);border-radius:10px;padding:.8rem 1rem;margin-bottom:1rem;font-size:.82rem;color:#ff6b9d;line-height:1.5}
         .vr-correction-banner strong{font-family:'Orbitron',sans-serif;font-size:.68rem;letter-spacing:1px}
+        .vr-delete-warn{background:rgba(255,50,50,.06);border:1px solid rgba(255,50,50,.15);border-radius:10px;padding:.9rem 1rem;margin-bottom:1rem;font-size:.83rem;color:rgba(255,150,150,.7);line-height:1.5;text-align:center}
         @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
       `}</style>
 
@@ -341,86 +368,56 @@ const VerifyRequests = () => {
                       <span className="vr-row-label">Date</span>
                       <span className="vr-row-val">{new Date(req.createdAt).toLocaleDateString()}</span>
                     </div>
+
                     {req.status === "correction" && (
                       <div style={{ marginTop:".6rem", background:"rgba(255,107,157,.05)", border:"1px solid rgba(255,107,157,.15)", borderRadius:"8px", padding:".6rem .8rem" }}>
                         <div style={{ fontSize:".6rem", letterSpacing:"2px", color:"rgba(255,107,157,.5)", fontFamily:"'Orbitron',sans-serif", marginBottom:".4rem" }}>✏️ CORRECTION REQUEST</div>
-                        {req.correctionType && (
-                          <div style={{ fontSize:".78rem", color:"rgba(200,230,255,.7)" }}>
-                            Field: <span style={{ color:"#ff6b9d", fontWeight:600 }}>{req.correctionType}</span>
-                          </div>
-                        )}
-                        {req.currentValue && (
-                          <div style={{ fontSize:".75rem", color:"rgba(160,210,240,.5)", marginTop:"2px" }}>
-                            <span style={{ color:"#ff6b6b" }}>Old:</span> {req.currentValue}
-                          </div>
-                        )}
-                        {req.correctValue && (
-                          <div style={{ fontSize:".75rem", color:"rgba(160,210,240,.5)", marginTop:"2px" }}>
-                            <span style={{ color:"#00ff88" }}>New:</span> {req.correctValue}
-                          </div>
-                        )}
-                        {req.correctionReason && (
-                          <div style={{ fontSize:".75rem", color:"rgba(160,210,240,.4)", marginTop:"4px", fontStyle:"italic" }}>
-                            "{req.correctionReason}"
-                          </div>
-                        )}
+                        {req.correctionType && <div style={{ fontSize:".78rem", color:"rgba(200,230,255,.7)" }}>Field: <span style={{ color:"#ff6b9d", fontWeight:600 }}>{req.correctionType}</span></div>}
+                        {req.currentValue  && <div style={{ fontSize:".75rem", color:"rgba(160,210,240,.5)", marginTop:"2px" }}><span style={{ color:"#ff6b6b" }}>Old:</span> {req.currentValue}</div>}
+                        {req.correctValue  && <div style={{ fontSize:".75rem", color:"rgba(160,210,240,.5)", marginTop:"2px" }}><span style={{ color:"#00ff88" }}>New:</span> {req.correctValue}</div>}
                       </div>
                     )}
                     {req.status === "rejected" && req.rejectionReason && (
                       <div className="vr-card-row" style={{ alignItems:"flex-start" }}>
                         <span className="vr-row-icon">❌</span>
                         <span className="vr-row-label">Reason</span>
-                        <span className="vr-row-val" style={{ color:"#ff6b6b", whiteSpace:"normal", fontSize:".78rem" }}>
-                          {req.rejectionReason}
-                        </span>
+                        <span className="vr-row-val" style={{ color:"#ff6b6b", whiteSpace:"normal", fontSize:".78rem" }}>{req.rejectionReason}</span>
                       </div>
                     )}
                     {req.status === "revoked" && req.rejectionReason && (
                       <div className="vr-card-row" style={{ alignItems:"flex-start" }}>
                         <span className="vr-row-icon">🚫</span>
                         <span className="vr-row-label">Reason</span>
-                        <span className="vr-row-val" style={{ color:"#ff6400", whiteSpace:"normal", fontSize:".78rem" }}>
-                          {req.rejectionReason}
-                        </span>
+                        <span className="vr-row-val" style={{ color:"#ff6400", whiteSpace:"normal", fontSize:".78rem" }}>{req.rejectionReason}</span>
                       </div>
                     )}
 
                     <div className="vr-card-actions">
-                      <button className="vr-btn vr-btn-view" onClick={() => setSelected(req)}>
-                        👁 View
-                      </button>
+                      <button className="vr-btn vr-btn-view" onClick={() => setSelected(req)}>👁 View</button>
                       {showActions && (
                         <>
-                          <button className="vr-btn vr-btn-approve"
-                            onClick={() => handleApprove(req)} disabled={isActioning}>
+                          <button className="vr-btn vr-btn-approve" onClick={() => handleApprove(req)} disabled={isActioning}>
                             {isActioning ? <div className="vr-btn-spin" /> : "✅"} Approve
                           </button>
-                          <button className="vr-btn vr-btn-reject"
-                            onClick={() => { setRejectModal(req); setRejectReason(""); }}
-                            disabled={isActioning}>
+                          <button className="vr-btn vr-btn-reject" onClick={() => { setRejectModal(req); setRejectReason(""); }} disabled={isActioning}>
                             ❌ Reject
                           </button>
                         </>
                       )}
                       {req.status === "approved" && (
-                        <Link to={`/admin/issue-certificate?id=${req._id}`}
-                          className="vr-btn vr-btn-issue" style={{ textDecoration:"none" }}>
+                        <Link to={`/admin/issue-certificate?id=${req._id}`} className="vr-btn vr-btn-issue" style={{ textDecoration:"none" }}>
                           🎓 Issue
                         </Link>
                       )}
-                      {/* REVOKE — for issued/approved/correction */}
                       {(req.status === "issued" || req.status === "approved" || req.status === "correction") && (
-                        <button className="vr-btn vr-btn-revoke"
-                          onClick={() => { setRevokeModal(req); setRevokeReason(""); }}
-                          disabled={isActioning}>
+                        <button className="vr-btn vr-btn-revoke" onClick={() => { setRevokeModal(req); setRevokeReason(""); }} disabled={isActioning}>
                           🚫 Revoke
                         </button>
                       )}
-                      {req.status === "revoked" && (
-                        <span style={{ fontSize:".68rem", color:"rgba(255,100,0,.5)", letterSpacing:"1px", fontFamily:"'Orbitron',sans-serif", padding:".3rem .5rem" }}>
-                          🚫 Revoked
-                        </span>
-                      )}
+                      {/* DELETE BUTTON — எல்லா status-லயும் */}
+                      <button className="vr-btn vr-btn-delete" onClick={() => setDeleteModal(req)} disabled={isActioning}>
+                        🗑️ Delete
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -439,7 +436,6 @@ const VerifyRequests = () => {
               <button className="vr-modal-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <div className="vr-modal-body">
-              {/* Correction banner */}
               {selected.status === "correction" && (
                 <div className="vr-correction-banner">
                   <strong>✏️ CORRECTION REQUEST</strong><br />
@@ -448,7 +444,6 @@ const VerifyRequests = () => {
                   {selected.correctValue && <strong style={{color:"white"}}>New: {selected.correctValue}</strong>}
                 </div>
               )}
-
               <div className="vr-modal-section">
                 <div className="vr-modal-section-title">👤 Student Info <div className="vr-modal-section-line" /></div>
                 <div className="vr-modal-grid">
@@ -465,7 +460,6 @@ const VerifyRequests = () => {
                   ))}
                 </div>
               </div>
-
               <div className="vr-modal-section">
                 <div className="vr-modal-section-title">🎓 Certificate Info <div className="vr-modal-section-line" /></div>
                 <div className="vr-modal-grid">
@@ -479,25 +473,11 @@ const VerifyRequests = () => {
                   ].map((f,i) => (
                     <div className="vr-modal-field" key={i}>
                       <div className="vr-modal-field-label">{f.label}</div>
-                      <div className="vr-modal-field-val"
-                        style={ f.label === "Status" ? { color: STATUS_STYLE[selected.status]?.color } : {} }>
-                        {f.val}
-                      </div>
+                      <div className="vr-modal-field-val" style={ f.label === "Status" ? { color: STATUS_STYLE[selected.status]?.color } : {} }>{f.val}</div>
                     </div>
                   ))}
                 </div>
               </div>
-
-              {selected.correctionReason && (
-                <div className="vr-modal-section">
-                  <div className="vr-modal-section-title">✏️ Correction Reason <div className="vr-modal-section-line" /></div>
-                  <div className="vr-modal-field" style={{ borderColor:"rgba(255,107,157,.2)" }}>
-                    <div className="vr-modal-field-val" style={{ color:"#ff6b9d", whiteSpace:"pre-wrap" }}>
-                      {selected.correctionReason}
-                    </div>
-                  </div>
-                </div>
-              )}
               {selected.rejectionReason && (
                 <div className="vr-modal-section">
                   <div className="vr-modal-section-title">
@@ -512,39 +492,46 @@ const VerifyRequests = () => {
                 </div>
               )}
             </div>
-
             {(selected.status === "pending" || selected.status === "correction") && (
               <div className="vr-modal-actions">
-                <button className="vr-modal-btn vr-modal-btn-approve"
-                  onClick={() => handleApprove(selected)} disabled={actionLoading === selected._id}>
+                <button className="vr-modal-btn vr-modal-btn-approve" onClick={() => handleApprove(selected)} disabled={actionLoading === selected._id}>
                   {actionLoading === selected._id ? <><div className="vr-modal-spinner" /> Approving...</> : <>✅ Approve</>}
                 </button>
-                <button className="vr-modal-btn vr-modal-btn-reject"
-                  onClick={() => { setRejectModal(selected); setRejectReason(""); }}
-                  disabled={actionLoading === selected._id}>
+                <button className="vr-modal-btn vr-modal-btn-reject" onClick={() => { setRejectModal(selected); setRejectReason(""); }} disabled={actionLoading === selected._id}>
                   ❌ Reject
+                </button>
+                <button className="vr-modal-btn vr-modal-btn-delete" onClick={() => setDeleteModal(selected)} disabled={actionLoading === selected._id}>
+                  🗑️ Delete
                 </button>
               </div>
             )}
             {selected.status === "approved" && (
               <div className="vr-modal-actions">
-                <Link to={`/admin/issue-certificate?id=${selected._id}`}
-                  className="vr-modal-btn vr-modal-btn-issue" style={{ textDecoration:"none" }}>
+                <Link to={`/admin/issue-certificate?id=${selected._id}`} className="vr-modal-btn vr-modal-btn-issue" style={{ textDecoration:"none" }}>
                   🎓 Issue Certificate
                 </Link>
-                <button className="vr-modal-btn vr-modal-btn-revoke"
-                  onClick={() => { setRevokeModal(selected); setRevokeReason(""); }}
-                  disabled={actionLoading === selected._id}>
+                <button className="vr-modal-btn vr-modal-btn-revoke" onClick={() => { setRevokeModal(selected); setRevokeReason(""); }} disabled={actionLoading === selected._id}>
                   🚫 Revoke
+                </button>
+                <button className="vr-modal-btn vr-modal-btn-delete" onClick={() => setDeleteModal(selected)} disabled={actionLoading === selected._id}>
+                  🗑️ Delete
                 </button>
               </div>
             )}
             {selected.status === "issued" && (
               <div className="vr-modal-actions">
-                <button className="vr-modal-btn vr-modal-btn-revoke"
-                  onClick={() => { setRevokeModal(selected); setRevokeReason(""); }}
-                  disabled={actionLoading === selected._id}>
+                <button className="vr-modal-btn vr-modal-btn-revoke" onClick={() => { setRevokeModal(selected); setRevokeReason(""); }} disabled={actionLoading === selected._id}>
                   🚫 Revoke Certificate
+                </button>
+                <button className="vr-modal-btn vr-modal-btn-delete" onClick={() => setDeleteModal(selected)} disabled={actionLoading === selected._id}>
+                  🗑️ Delete
+                </button>
+              </div>
+            )}
+            {(selected.status === "rejected" || selected.status === "revoked") && (
+              <div className="vr-modal-actions">
+                <button className="vr-modal-btn vr-modal-btn-delete" onClick={() => setDeleteModal(selected)} disabled={actionLoading === selected._id}>
+                  🗑️ Delete
                 </button>
               </div>
             )}
@@ -566,17 +553,12 @@ const VerifyRequests = () => {
                 Student: {rejectModal.studentName || "Unknown"}
               </div>
               <div className="vr-reject-label">Rejection Reason *</div>
-              <textarea className="vr-reject-textarea"
-                placeholder="Explain why this request is being rejected..."
+              <textarea className="vr-reject-textarea" placeholder="Explain why this request is being rejected..."
                 value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
               <div className="vr-reject-actions">
                 <button className="vr-reject-cancel" onClick={() => setRejectModal(null)}>Cancel</button>
-                <button className="vr-reject-confirm"
-                  onClick={handleReject}
-                  disabled={!rejectReason.trim() || actionLoading === rejectModal._id}>
-                  {actionLoading === rejectModal._id
-                    ? <><div className="vr-btn-spin" style={{ borderTopColor:"white" }} /> Rejecting...</>
-                    : <>❌ Confirm Reject</>}
+                <button className="vr-reject-confirm" onClick={handleReject} disabled={!rejectReason.trim() || actionLoading === rejectModal._id}>
+                  {actionLoading === rejectModal._id ? <><div className="vr-btn-spin" style={{ borderTopColor:"white" }} /> Rejecting...</> : <>❌ Confirm Reject</>}
                 </button>
               </div>
             </div>
@@ -599,17 +581,40 @@ const VerifyRequests = () => {
                 Cert ID: <strong>{revokeModal.certNumber || revokeModal._id?.slice(-8).toUpperCase()}</strong>
               </div>
               <div className="vr-revoke-label">Revoke Reason *</div>
-              <textarea className="vr-revoke-textarea"
-                placeholder="Why is this certificate being revoked? (e.g. correction requested, fraud detected...)"
+              <textarea className="vr-revoke-textarea" placeholder="Why is this certificate being revoked?..."
                 value={revokeReason} onChange={(e) => setRevokeReason(e.target.value)} />
               <div className="vr-reject-actions">
                 <button className="vr-reject-cancel" onClick={() => setRevokeModal(null)}>Cancel</button>
-                <button className="vr-revoke-confirm"
-                  onClick={handleRevoke}
-                  disabled={!revokeReason.trim() || actionLoading === revokeModal._id}>
-                  {actionLoading === revokeModal._id
-                    ? <><div className="vr-btn-spin" style={{ borderTopColor:"white" }} /> Revoking...</>
-                    : <>🚫 Confirm Revoke</>}
+                <button className="vr-revoke-confirm" onClick={handleRevoke} disabled={!revokeReason.trim() || actionLoading === revokeModal._id}>
+                  {actionLoading === revokeModal._id ? <><div className="vr-btn-spin" style={{ borderTopColor:"white" }} /> Revoking...</> : <>🚫 Confirm Revoke</>}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── DELETE MODAL ── */}
+      {deleteModal && (
+        <div className="vr-overlay" onClick={() => setDeleteModal(null)}>
+          <div className="vr-delete-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="vr-delete-hd">
+              <span className="vr-delete-title">// Delete Certificate</span>
+              <button className="vr-modal-close" onClick={() => setDeleteModal(null)}>✕</button>
+            </div>
+            <div className="vr-reject-body">
+              <div className="vr-delete-warn">
+                ⚠️ This action is <strong style={{color:"white"}}>permanent</strong> and cannot be undone!
+              </div>
+              <div className="vr-reject-info">
+                Deleting: <strong>{deleteModal.courseName || deleteModal.name}</strong><br />
+                Student: {deleteModal.studentName || "Unknown"}<br />
+                Status: <strong style={{ color: STATUS_STYLE[deleteModal.status]?.color }}>{deleteModal.status}</strong>
+              </div>
+              <div className="vr-reject-actions">
+                <button className="vr-reject-cancel" onClick={() => setDeleteModal(null)}>Cancel</button>
+                <button className="vr-delete-confirm" onClick={handleDelete} disabled={actionLoading === deleteModal._id}>
+                  {actionLoading === deleteModal._id ? <><div className="vr-btn-spin" style={{ borderTopColor:"white" }} /> Deleting...</> : <>🗑️ Confirm Delete</>}
                 </button>
               </div>
             </div>

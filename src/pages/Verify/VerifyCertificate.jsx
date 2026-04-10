@@ -139,12 +139,9 @@ const VerifyCertificate = () => {
         .vc-error{display:flex;align-items:center;gap:8px;padding:.75rem 1rem;background:rgba(255,77,77,.08);border:1px solid rgba(255,77,77,.25);border-radius:10px;color:#ff6b6b;font-size:.85rem;margin-bottom:1rem;animation:fadeUp .3s ease both}
         .vc-result{animation:fadeUp .5s ease both;margin-top:.5rem}
         .vc-result-status{display:flex;align-items:center;justify-content:center;gap:8px;padding:.85rem 1.2rem;border-radius:12px;font-family:'Orbitron',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:2px;text-align:center;margin-bottom:1.2rem}
-        
         .vc-btn-download{padding:1rem 1.4rem;border-radius:12px;border:none;background:linear-gradient(135deg,#002a4d,#004080);border:1px solid #00d2ff;color:#00d2ff;font-family:'Orbitron',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;box-shadow:0 0 15px rgba(0,210,255,.15);display:flex;align-items:center;gap:8px;white-space:nowrap;margin-top:1.5rem;width:100%;justify-content:center}
         .vc-btn-download:hover{transform:translateY(-2px);background:linear-gradient(135deg,#00d2ff,#0062ff);color:#020b18;box-shadow:0 0 30px rgba(0,210,255,.4)}
         .vc-btn-download:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
-
-        /* REVOKED WARNING BOX */
         .vc-revoked-box{background:rgba(255,100,0,0.06);border:1px solid rgba(255,100,0,0.3);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.2rem;text-align:center}
         .vc-revoked-box-title{font-family:'Orbitron',sans-serif;font-size:.72rem;color:#ff6400;letter-spacing:2px;margin-bottom:.4rem}
         .vc-revoked-box-txt{font-size:.8rem;color:rgba(255,160,100,.65);line-height:1.5}
@@ -199,13 +196,11 @@ const VerifyCertificate = () => {
 
               {result && (
                 <div className="vc-result">
-                  {/* STATUS BANNER */}
                   <div className="vc-result-status"
                     style={{ background: sc.bg, color: sc.color, border:`1px solid ${sc.border}` }}>
                     {sc.label}
                   </div>
 
-                  {/* REVOKED WARNING */}
                   {status === "revoked" && (
                     <div className="vc-revoked-box">
                       <div className="vc-revoked-box-title">⚠ THIS CERTIFICATE IS INVALID</div>
@@ -224,16 +219,17 @@ const VerifyCertificate = () => {
                     <div className="vc-cert-card-body">
                       <div className="vc-cert-grid">
                         {[
-                          { label:"User ID",        val: result.userId || result.user || "—" },
-                          { label:"Certificate ID", val: result._id || result.certificateId || "—" },
-                          { label:"Cert Number",    val: result.certNumber || "—" },
-                          { label:"Student Name",   val: result.studentName    || "—" },
-                          { label:"Course Name",    val: result.courseName     || "—" },
-                          { label:"Completion Date",val: (result.completionDate || result.issueDate) ? new Date(result.completionDate || result.issueDate).toLocaleDateString("en-GB") : "—" },
-                          { label:"Institution",    val: result.institution    || "DigiCert Institute" },
-                          { label:"Status",         val: sc?.display?.toUpperCase() || result.status?.toUpperCase() || "—" },
-                          { label:"Instructor Name",val: result.instructorName || "—" },
-                          { label:"Issued By",      val: result.issuedBy       || "DigiCert Authority" },
+                          { label:"User ID",         val: result.userId        || result.user || "—" },
+                          { label:"Certificate ID",  val: result._id           || result.certificateId || "—" },
+                          { label:"Cert Number",     val: result.certNumber    || "—" },
+                          { label:"Student Name",    val: result.studentName   || "—" },
+                          { label:"Course Name",     val: result.courseName    || "—" },
+                          { label:"Completion Date", val: result.completionDate ? new Date(result.completionDate).toLocaleDateString("en-GB") : "—" },
+                          { label:"Issued Date",     val: result.issueDate     ? new Date(result.issueDate).toLocaleDateString("en-GB")     : "—" },
+                          { label:"Institution",     val: result.institution   || "DigiCert Institute" },
+                          { label:"Status",          val: sc?.display?.toUpperCase() || result.status?.toUpperCase() || "—" },
+                          { label:"Instructor Name", val: result.instructorName || "—" },
+                          { label:"Issued By",       val: result.issuedBy      || "DigiCert Authority" },
                         ].map((f,i) => (
                           <div className="vc-cert-field" key={i}>
                             <div className="vc-cert-label">{f.label}</div>
@@ -256,7 +252,7 @@ const VerifyCertificate = () => {
                             disabled={downloading}
                           >
                             {downloading ? (
-                              <><div className="vc-spinner" style={{borderColor: "rgba(0, 210, 255, 0.4)", borderTopColor: "#00d2ff"}} /> Generating PDF...</>
+                              <><div className="vc-spinner" style={{borderColor:"rgba(0,210,255,0.4)",borderTopColor:"#00d2ff"}} /> Generating PDF...</>
                             ) : (
                               <>⬇️ Download PDF</>
                             )}

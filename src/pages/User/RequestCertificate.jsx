@@ -23,7 +23,7 @@ const RequestCertificate = () => {
   const { submitRequest, loading } = useCertificates();
 
   const [visible, setVisible] = useState(false);
-  const [step, setStep] = useState(1); // 1 = form, 2 = confirm, 3 = success
+  const [step, setStep] = useState(1);
   const [focused, setFocused] = useState("");
   const [errors, setErrors] = useState({});
 
@@ -46,12 +46,16 @@ const RequestCertificate = () => {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
-  // ── Validation ──
+  const formatDate = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
   const validate = () => {
     const e = {};
     if (!form.studentName.trim())  e.studentName    = "Student name is required";
     if (!form.email.trim())        e.email          = "Email is required";
     else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = "Invalid email format";
+    if (form.phone.trim() && !/^[6-9]\d{9}$/.test(form.phone.trim()))
+                                   e.phone          = "Enter a valid 10-digit mobile number";
     if (!form.courseName)          e.courseName     = "Please select a course";
     if (form.courseName === "Other" && !form.customCourse.trim())
                                    e.customCourse   = "Please enter course name";
@@ -73,14 +77,8 @@ const RequestCertificate = () => {
         placeholder={placeholder}
         readOnly
         onClick={onClick}
-        onFocus={(e) => {
-          setFocused("completionDate");
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused("");
-          onBlur?.(e);
-        }}
+        onFocus={(e) => { setFocused("completionDate"); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(""); onBlur?.(e); }}
         style={inputStyle("completionDate")}
       />
       <div className="rc-input-line" style={{ width: focused === "completionDate" ? "100%" : "0%" }} />
@@ -91,14 +89,15 @@ const RequestCertificate = () => {
     const payload = {
       ...form,
       courseName: form.courseName === "Other" ? form.customCourse : form.courseName,
-      completionDate: form.completionDate ? form.completionDate.toISOString().split("T")[0] : "",
+      completionDate: form.completionDate ? formatDate(form.completionDate) : "",
     };
     const result = await submitRequest(payload);
     if (result.success) setStep(3);
   };
+
   const inputStyle = (field) => ({
     width: "100%",
-    padding: focused === field ? "0.85rem 1rem 0.85rem 2.8rem" : "0.85rem 1rem 0.85rem 2.8rem",
+    padding: "0.85rem 1rem 0.85rem 2.8rem",
     background: "rgba(0,0,0,0.3)",
     border: `1px solid ${errors[field] ? "rgba(255,77,77,0.4)" : focused === field ? "#00d2ff" : "rgba(0,210,255,0.15)"}`,
     borderRadius: "10px",
@@ -118,14 +117,12 @@ const RequestCertificate = () => {
         .rc-wrap { opacity:0; transform:translateY(16px); transition:opacity .5s,transform .5s; max-width:760px; }
         .rc-wrap.visible { opacity:1; transform:none; }
 
-        /* HEADER */
         .rc-header { margin-bottom:2rem; animation:fadeUp .5s .1s ease both; }
         .rc-title { font-family:'Orbitron',sans-serif; font-size:1.3rem; font-weight:900; color:white; letter-spacing:1px; }
         .rc-title span { background:linear-gradient(90deg,#00d2ff,#0062ff); background-size:200%; -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:shimmer 3s linear infinite; }
         @keyframes shimmer{0%{background-position:0%}100%{background-position:200%}}
         .rc-sub { font-size:.85rem; color:rgba(160,210,240,.45); margin-top:4px; }
 
-        /* STEPS */
         .rc-steps { display:flex; align-items:center; margin-bottom:2rem; animation:fadeUp .5s .15s ease both; }
         .rc-step { display:flex; flex-direction:column; align-items:center; gap:5px; }
         .rc-step-circle { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Orbitron',sans-serif; font-size:.72rem; font-weight:700; border:1px solid rgba(0,210,255,.2); color:rgba(0,210,255,.3); background:rgba(0,0,0,.3); transition:all .4s; }
@@ -135,49 +132,31 @@ const RequestCertificate = () => {
         .rc-step-line { flex:1; height:1px; background:rgba(0,210,255,.1); margin:0 8px 18px; transition:background .4s; }
         .rc-step-line.done { background:rgba(0,255,136,.3); }
 
-        /* CARD */
         .rc-card { background:rgba(0,210,255,.03); border:1px solid rgba(0,210,255,.1); border-radius:18px; overflow:hidden; animation:fadeUp .5s .2s ease both; }
         .rc-card::before { content:''; display:block; height:2px; background:linear-gradient(90deg,transparent,#00d2ff,#0062ff,transparent); }
         .rc-card-body { padding:2rem; }
 
-        /* SECTION */
         .rc-section { margin-bottom:1.8rem; }
         .rc-section-title { font-family:'Orbitron',sans-serif; font-size:.68rem; letter-spacing:3px; text-transform:uppercase; color:rgba(0,210,255,.5); margin-bottom:1rem; display:flex; align-items:center; gap:8px; }
         .rc-section-line { flex:1; height:1px; background:rgba(0,210,255,.08); }
 
-        /* GRID */
         .rc-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
         @media(max-width:600px){ .rc-grid-2{grid-template-columns:1fr} }
-        .rc-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
-        @media(max-width:700px){ .rc-grid-3{grid-template-columns:1fr 1fr} }
 
-        /* FIELD */
         .rc-field { position:relative; }
         .rc-label { display:block; font-size:.68rem; letter-spacing:2px; text-transform:uppercase; color:rgba(0,210,255,.55); margin-bottom:.45rem; font-family:'Orbitron',sans-serif; font-weight:400; }
         .rc-field-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:.95rem; opacity:.45; pointer-events:none; }
         .rc-error-msg { font-size:.72rem; color:#ff6b6b; margin-top:4px; letter-spacing:.5px; }
         .rc-input-line { position:absolute; bottom:-1px; left:0; height:1px; background:linear-gradient(90deg,#00d2ff,#0062ff); border-radius:1px; transition:width .4s; }
 
-        select.rc-select {
-          width:100%; padding:.85rem 1rem .85rem 2.8rem;
-          background:rgba(0,0,0,.3); border:1px solid rgba(0,210,255,.15);
-          border-radius:10px; color:rgba(200,230,255,.85);
-          font-family:'Rajdhani',sans-serif; font-size:1rem; outline:none;
-          cursor:pointer; transition:all .3s; appearance:none;
-        }
+        select.rc-select { width:100%; padding:.85rem 1rem .85rem 2.8rem; background:rgba(0,0,0,.3); border:1px solid rgba(0,210,255,.15); border-radius:10px; color:rgba(200,230,255,.85); font-family:'Rajdhani',sans-serif; font-size:1rem; outline:none; cursor:pointer; transition:all .3s; appearance:none; }
         select.rc-select:focus { border-color:#00d2ff; box-shadow:0 0 0 3px rgba(0,210,255,.1); }
         select.rc-select option { background:#020b18; }
 
-        textarea.rc-textarea {
-          width:100%; padding:.85rem 1rem; min-height:90px; resize:vertical;
-          background:rgba(0,0,0,.3); border:1px solid rgba(0,210,255,.15);
-          border-radius:10px; color:white;
-          font-family:'Rajdhani',sans-serif; font-size:1rem; outline:none; transition:all .3s;
-        }
+        textarea.rc-textarea { width:100%; padding:.85rem 1rem; min-height:90px; resize:vertical; background:rgba(0,0,0,.3); border:1px solid rgba(0,210,255,.15); border-radius:10px; color:white; font-family:'Rajdhani',sans-serif; font-size:1rem; outline:none; transition:all .3s; }
         textarea.rc-textarea::placeholder { color:rgba(255,255,255,.2); }
         textarea.rc-textarea:focus { border-color:#00d2ff; box-shadow:0 0 0 3px rgba(0,210,255,.1); }
 
-        /* ACTIONS */
         .rc-actions { display:flex; gap:1rem; margin-top:1.5rem; justify-content:flex-end; }
         .rc-btn-back { padding:.8rem 1.8rem; border-radius:10px; border:1px solid rgba(0,210,255,.2); background:transparent; color:rgba(0,210,255,.6); font-family:'Orbitron',sans-serif; font-size:.75rem; letter-spacing:2px; cursor:pointer; transition:all .25s; }
         .rc-btn-back:hover { background:rgba(0,210,255,.08); color:#00d2ff; }
@@ -189,7 +168,6 @@ const RequestCertificate = () => {
         .rc-spinner { width:14px; height:14px; border:2px solid rgba(2,11,24,.4); border-top-color:#020b18; border-radius:50%; animation:spin .7s linear infinite; }
         @keyframes spin{to{transform:rotate(360deg)}}
 
-        /* CONFIRM */
         .rc-confirm-grid { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-bottom:1.5rem; }
         @media(max-width:500px){ .rc-confirm-grid{grid-template-columns:1fr} }
         .rc-confirm-item { background:rgba(0,0,0,.2); border:1px solid rgba(0,210,255,.08); border-radius:10px; padding:.75rem 1rem; }
@@ -198,7 +176,6 @@ const RequestCertificate = () => {
         .rc-confirm-note { display:flex; gap:10px; padding:.9rem 1rem; background:rgba(255,170,0,.06); border:1px solid rgba(255,170,0,.2); border-radius:10px; margin-bottom:1.5rem; }
         .rc-confirm-note-text { font-size:.83rem; color:rgba(255,200,100,.7); line-height:1.5; }
 
-        /* SUCCESS */
         .rc-success { text-align:center; padding:1rem 0; animation:fadeUp .5s ease both; }
         .rc-success-ring { width:80px; height:80px; border-radius:50%; margin:0 auto 1.2rem; background:rgba(0,255,136,.07); border:2px solid rgba(0,255,136,.35); display:flex; align-items:center; justify-content:center; font-size:2.2rem; box-shadow:0 0 30px rgba(0,255,136,.2); animation:popIn .5s ease both; }
         @keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
@@ -216,13 +193,11 @@ const RequestCertificate = () => {
 
       <div className={`rc-wrap ${visible ? "visible" : ""}`}>
 
-        {/* HEADER */}
         <div className="rc-header">
           <div className="rc-title">Request <span>Certificate</span></div>
           <div className="rc-sub">Fill in your details — admin will review and approve</div>
         </div>
 
-        {/* STEP INDICATOR */}
         <div className="rc-steps">
           {["Details", "Confirm", "Done"].map((label, i) => (
             <div key={i} style={{ display:"flex", alignItems:"center", flex: i < 2 ? 1 : "none" }}>
@@ -240,10 +215,9 @@ const RequestCertificate = () => {
         <div className="rc-card">
           <div className="rc-card-body">
 
-            {/* ══ STEP 1 — FORM ══ */}
+            {/* ══ STEP 1 ══ */}
             {step === 1 && (
               <>
-                {/* Personal Info */}
                 <div className="rc-section">
                   <div className="rc-section-title">
                     👤 Personal Information
@@ -278,10 +252,21 @@ const RequestCertificate = () => {
                       <label className="rc-label">Phone Number</label>
                       <div style={{ position:"relative" }}>
                         <span className="rc-field-icon">📱</span>
-                        <input style={inputStyle("phone")} type="tel" placeholder="+91 99999 99999"
-                          value={form.phone} onChange={(e) => update("phone", e.target.value)}
-                          onFocus={() => setFocused("phone")} onBlur={() => setFocused("")} />
+                        <input
+                          style={inputStyle("phone")}
+                          type="tel"
+                          placeholder="+91 99999 99999"
+                          value={form.phone}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                            update("phone", val);
+                          }}
+                          onFocus={() => setFocused("phone")}
+                          onBlur={() => setFocused("")}
+                        />
+                        <div className="rc-input-line" style={{ width: focused === "phone" ? "100%" : "0%" }} />
                       </div>
+                      {errors.phone && <div className="rc-error-msg">⚠ {errors.phone}</div>}
                     </div>
 
                     <div className="rc-field">
@@ -298,7 +283,6 @@ const RequestCertificate = () => {
                   </div>
                 </div>
 
-                {/* Course Info */}
                 <div className="rc-section">
                   <div className="rc-section-title">
                     🎓 Course Information
@@ -390,7 +374,7 @@ const RequestCertificate = () => {
               </>
             )}
 
-            {/* ══ STEP 2 — CONFIRM ══ */}
+            {/* ══ STEP 2 ══ */}
             {step === 2 && (
               <>
                 <div className="rc-section-title" style={{ marginBottom:"1.2rem" }}>
@@ -412,7 +396,7 @@ const RequestCertificate = () => {
                     { label:"Phone",           value: form.phone || "—" },
                     { label:"Institution",     value: form.institution },
                     { label:"Course",          value: form.courseName === "Other" ? form.customCourse : form.courseName },
-                    { label:"Completion Date", value: form.completionDate ? form.completionDate.toISOString().split("T")[0] : "" },
+                    { label:"Completion Date", value: form.completionDate instanceof Date ? formatDate(form.completionDate) : "—" },
                     { label:"Grade",           value: form.grade || "—" },
                     { label:"Notes",           value: form.description || "—" },
                   ].map((item, i) => (
@@ -435,7 +419,7 @@ const RequestCertificate = () => {
               </>
             )}
 
-            {/* ══ STEP 3 — SUCCESS ══ */}
+            {/* ══ STEP 3 ══ */}
             {step === 3 && (
               <div className="rc-success">
                 <div className="rc-success-ring">📋</div>
@@ -451,7 +435,10 @@ const RequestCertificate = () => {
                     View My Certificates
                   </button>
                   <button className="rc-success-btn rc-success-btn-outline"
-                    onClick={() => { setStep(1); setForm({ studentName:"", email:"", phone:"", courseName:"", customCourse:"", institution:"", completionDate:"", grade:"", description:"" }); }}>
+                    onClick={() => {
+                      setStep(1);
+                      setForm({ studentName:"", email:"", phone:"", courseName:"", customCourse:"", institution:"", completionDate: null, grade:"", description:"" });
+                    }}>
                     New Request
                   </button>
                 </div>
